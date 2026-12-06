@@ -1,0 +1,30 @@
+{"q": "strip spaces at the end of every line while keeping the caret where it was", "kind": "concept", "targets": [{"path": "lua/mini/trailspace.lua", "start": 112, "end": 118}]}
+{"q": "find the tightest group of letters inside a string that spells out the typed word, preferring the narrowest span", "kind": "concept", "targets": [{"path": "lua/mini/fuzzy.lua", "start": 232, "end": 297}]}
+{"q": "wait a moment after movement before marking all copies of the word I am on", "kind": "concept", "targets": [{"path": "lua/mini/cursorword.lua", "start": 182, "end": 216}]}
+{"q": "make buffer names in the tab strip distinguishable by lengthening them with parent folders until no duplicates remain", "kind": "concept", "targets": [{"path": "lua/mini/tabline.lua", "start": 361, "end": 393}]}
+{"q": "what happens to a window when its buffer is taken away: falls back to previous, then to a blank one", "kind": "concept", "targets": [{"path": "lua/mini/bufremove.lua", "start": 130, "end": 164}]}
+{"q": "default colors for each editor mode indicator in the bottom bar", "kind": "concept", "targets": [{"path": "lua/mini/statusline.lua", "start": 533, "end": 550}, {"path": "doc/mini-statusline.txt", "start": 48, "end": 68}]}
+{"q": "scale down how often files were opened so the total stays bounded", "kind": "concept", "targets": [{"path": "lua/mini/visits.lua", "start": 1392, "end": 1409}]}
+{"q": "locate the innermost pair of enclosing brackets around the cursor position", "kind": "concept", "targets": [{"path": "lua/mini/splitjoin.lua", "start": 858, "end": 884}]}
+{"q": "build the text shown to the user for one plugin summarizing before and after commit and pending changes", "kind": "concept", "targets": [{"path": "lua/mini/deps.lua", "start": 1315, "end": 1349}]}
+{"q": "decide if a selection of lines is already turned into remarks, ignoring empty ones, and what indentation to use", "kind": "concept", "targets": [{"path": "lua/mini/comment.lua", "start": 495, "end": 520}]}
+{"q": "pick the narrower of two candidate regions when both enclose the reference span", "kind": "concept", "targets": [{"path": "lua/mini/surround.lua", "start": 1828, "end": 1841}]}
+{"q": "choose black or white text so it stays readable on top of a given color", "kind": "concept", "targets": [{"path": "lua/mini/hipatterns.lua", "start": 969, "end": 984}]}
+{"q": "average, spread, smallest and largest of a list of numbers", "kind": "concept", "targets": [{"path": "lua/mini/misc.lua", "start": 693, "end": 721}]}
+{"q": "which saved workspace was written most recently", "kind": "concept", "targets": [{"path": "lua/mini/sessions.lua", "start": 432, "end": 443}]}
+{"q": "show language server work in progress as a message that updates in place and disappears after finishing", "kind": "concept", "targets": [{"path": "lua/mini/notify.lua", "start": 686, "end": 739}]}
+{"q": "how does MiniPick.default_match filter and then sort items for the query", "kind": "mixed", "targets": [{"path": "lua/mini/pick.lua", "start": 1024, "end": 1041}, {"path": "lua/mini/pick.lua", "start": 3031, "end": 3056}]}
+{"q": "reuse earlier results when the same prompt text was already matched, picker_match", "kind": "mixed", "targets": [{"path": "lua/mini/pick.lua", "start": 2560, "end": 2575}]}
+{"q": "jump straight to an entry when only one is left after typing a query, evaluate_single", "kind": "mixed", "targets": [{"path": "lua/mini/starter.lua", "start": 1256, "end": 1302}]}
+{"q": "scan upward and downward from a line until indent gets smaller, cast_ray", "kind": "mixed", "targets": [{"path": "lua/mini/indentscope.lua", "start": 760, "end": 779}]}
+{"q": "how a commented line is turned back to plain text, falling back to trimmed comment parts, make_uncomment_function", "kind": "mixed", "targets": [{"path": "lua/mini/comment.lua", "start": 537, "end": 559}]}
+{"q": "turn edits made in the explorer buffer into create, rename, move, copy and delete actions, explorer_compute_fs_actions", "kind": "mixed", "targets": [{"path": "lua/mini/files.lua", "start": 1746, "end": 1826}]}
+{"q": "order notifications by severity first and then by most recent update, notif_compare", "kind": "mixed", "targets": [{"path": "lua/mini/notify.lua", "start": 886, "end": 889}]}
+{"q": "only create the <BS> and <CR> mappings when no user mapping exists, MiniPairs", "kind": "mixed", "targets": [{"path": "lua/mini/pairs.lua", "start": 540, "end": 561}]}
+{"q": "tests that removing blank lines at end of buffer works, trim_last_lines", "kind": "mixed", "targets": [{"path": "tests/test_trailspace.lua", "start": 197, "end": 228}]}
+{"q": "test that matching is case sensitive only when the query has uppercase letters, validate_match", "kind": "mixed", "targets": [{"path": "tests/test_fuzzy.lua", "start": 81, "end": 89}]}
+{"q": "MiniFuzzy.get_telescope_sorter scoring_function highlighter", "kind": "ident", "targets": [{"path": "lua/mini/fuzzy.lua", "start": 165, "end": 198}]}
+{"q": "H.normalize_change_queue", "kind": "ident", "targets": [{"path": "lua/mini/hipatterns.lua", "start": 878, "end": 893}]}
+{"q": "MiniDeps.snap_save snapshot path writefile", "kind": "ident", "targets": [{"path": "lua/mini/deps.lua", "start": 667, "end": 681}]}
+{"q": "H.is_span_covering", "kind": "ident", "targets": [{"path": "lua/mini/surround.lua", "start": 1843, "end": 1854}]}
+{"q": "MiniMisc.find_root names fallback H.root_cache", "kind": "ident", "targets": [{"path": "lua/mini/misc.lua", "start": 477, "end": 518}]}

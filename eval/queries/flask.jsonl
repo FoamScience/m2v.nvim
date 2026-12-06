@@ -1,0 +1,30 @@
+{"q": "write the visitor's stored data to the browser as a tamper-proof token after the response is built, and erase it when emptied", "kind": "concept", "targets": [{"path": "src/flask/sessions.py", "start": 337, "end": 385}]}
+{"q": "how does an incoming request travel through pre-hooks, the handler and error catching until a final response comes out", "kind": "concept", "targets": [{"path": "src/flask/app.py", "start": 1023, "end": 1054}]}
+{"q": "what happens when a handler raises an error nobody dealt with: log it and send an internal server error, or re-raise while debugging", "kind": "concept", "targets": [{"path": "src/flask/app.py", "start": 916, "end": 971}]}
+{"q": "load settings from operating system variables sharing a common beginning, converting values to numbers or lists, with nested keys", "kind": "concept", "targets": [{"path": "src/flask/config.py", "start": 126, "end": 185}]}
+{"q": "when launching the command line tool without naming the program, how is the right application object or factory guessed from a module", "kind": "concept", "targets": [{"path": "src/flask/cli.py", "start": 41, "end": 91}]}
+{"q": "where does template lookup search the folders of modular sub-components in addition to the main one", "kind": "concept", "targets": [{"path": "src/flask/templating.py", "start": 57, "end": 62}, {"path": "src/flask/templating.py", "start": 88, "end": 106}]}
+{"q": "fallback conversion for objects the JSON encoder does not natively know, like timestamps and exact-precision numbers", "kind": "concept", "targets": [{"path": "src/flask/json/provider.py", "start": 108, "end": 121}]}
+{"q": "keep access to the incoming request data while a response body is produced lazily piece by piece", "kind": "concept", "targets": [{"path": "src/flask/helpers.py", "start": 116, "end": 148}]}
+{"q": "show a one-time notice to the user on the next page they load, then forget it", "kind": "concept", "targets": [{"path": "src/flask/helpers.py", "start": 326, "end": 357}, {"path": "src/flask/helpers.py", "start": 391, "end": 399}]}
+{"q": "when attaching a route through a modular component, how is the leading path segment glued on and the route name made unique", "kind": "concept", "targets": [{"path": "src/flask/sansio/blueprints.py", "start": 87, "end": 116}]}
+{"q": "convert whatever a view returns (text, mapping, or a tuple with a numeric code) into a proper HTTP reply object", "kind": "concept", "targets": [{"path": "src/flask/app.py", "start": 1324, "end": 1407}]}
+{"q": "turn a class into a plain function that can be attached to a URL, creating a fresh instance for each hit", "kind": "concept", "targets": [{"path": "src/flask/views.py", "start": 104, "end": 135}]}
+{"q": "test helper to read and change the per-user stored data of a fake browser without issuing a real request", "kind": "concept", "targets": [{"path": "src/flask/testing.py", "start": 136, "end": 183}]}
+{"q": "what is done when handling of a request begins: activate the context, load the user's stored data, then resolve the URL", "kind": "concept", "targets": [{"path": "src/flask/ctx.py", "start": 416, "end": 444}]}
+{"q": "tutorial code that fetches the signed-in account from the database before every request using an id kept in browser data", "kind": "concept", "targets": [{"path": "examples/tutorial/flaskr/auth.py", "start": 32, "end": 43}]}
+{"q": "how does load_dotenv give precedence between .env, .flaskenv and an explicit file", "kind": "mixed", "targets": [{"path": "src/flask/cli.py", "start": 732, "end": 763}]}
+{"q": "print a table of all routes sorted by endpoint for the flask routes command", "kind": "mixed", "targets": [{"path": "src/flask/cli.py", "start": 1060, "end": 1106}]}
+{"q": "where are teardown_request functions called after a request, collecting errors so all of them run", "kind": "mixed", "targets": [{"path": "src/flask/app.py", "start": 1496, "end": 1507}]}
+{"q": "run before_request functions and stop early if one returns a value", "kind": "mixed", "targets": [{"path": "src/flask/app.py", "start": 1423, "end": 1439}]}
+{"q": "wsgi_app wraps dispatch with context push and pop even when an exception occurs", "kind": "mixed", "targets": [{"path": "src/flask/app.py", "start": 1653, "end": 1677}]}
+{"q": "how are SECRET_KEY_FALLBACKS used to verify an old signed cookie while rotating keys", "kind": "mixed", "targets": [{"path": "src/flask/sessions.py", "start": 303, "end": 335}]}
+{"q": "add_url_rule adds OPTIONS automatically and defaults methods to GET", "kind": "mixed", "targets": [{"path": "src/flask/sansio/app.py", "start": 605, "end": 662}]}
+{"q": "session is opened lazily on first access, falling back to make_null_session when the interface returns None", "kind": "mixed", "targets": [{"path": "src/flask/ctx.py", "start": 381, "end": 393}]}
+{"q": "url_for with _external when there is no active request needs SERVER_NAME", "kind": "mixed", "targets": [{"path": "src/flask/app.py", "start": 1202, "end": 1265}]}
+{"q": "test that a custom SessionInterface can call match_request inside open_session to read the endpoint", "kind": "mixed", "targets": [{"path": "tests/test_session_interface.py", "start": 6, "end": 28}]}
+{"q": "SecureCookieSessionInterface open_session", "kind": "ident", "targets": [{"path": "src/flask/sessions.py", "start": 323, "end": 335}]}
+{"q": "TaggedJSONSerializer register tag_class force index", "kind": "ident", "targets": [{"path": "src/flask/json/tag.py", "start": 256, "end": 287}]}
+{"q": "FlaskGroup get_command", "kind": "ident", "targets": [{"path": "src/flask/cli.py", "start": 609, "end": 634}]}
+{"q": "SessionInterface should_set_cookie SESSION_REFRESH_EACH_REQUEST", "kind": "ident", "targets": [{"path": "src/flask/sessions.py", "start": 233, "end": 247}]}
+{"q": "_CollectErrors raise_any BaseExceptionGroup", "kind": "ident", "targets": [{"path": "src/flask/helpers.py", "start": 654, "end": 679}]}

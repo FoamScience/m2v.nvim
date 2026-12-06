@@ -1,0 +1,25 @@
+{"q": "convert half precision floats to single precision", "kind": "concept", "targets": [{"path": "lua/m2v/model.lua", "start": 16, "end": 37}]}
+{"q": "map the weights file into memory without copying it", "kind": "concept", "targets": [{"path": "lua/m2v/model.lua", "start": 39, "end": 57}]}
+{"q": "average token vectors into one normalized sentence vector", "kind": "concept", "targets": [{"path": "lua/m2v/model.lua", "start": 94, "end": 127}]}
+{"q": "split source files into pieces along syntax tree nodes", "kind": "concept", "targets": [{"path": "lua/m2v/chunk.lua", "start": 71, "end": 87}, {"path": "lua/m2v/chunk.lua", "start": 115, "end": 137}]}
+{"q": "join small neighbouring pieces until they reach a target size", "kind": "concept", "targets": [{"path": "lua/m2v/chunk.lua", "start": 101, "end": 113}]}
+{"q": "combine two ranked result lists into one ordering", "kind": "concept", "targets": [{"path": "lua/m2v/init.lua", "start": 429, "end": 494}]}
+{"q": "keep the best scoring vectors while scanning the whole matrix", "kind": "concept", "targets": [{"path": "lua/m2v/init.lua", "start": 303, "end": 334}]}
+{"q": "fetch model files from the hugging face hub on first use", "kind": "concept", "targets": [{"path": "lua/m2v/init.lua", "start": 109, "end": 152}]}
+{"q": "distribute files across several processes so each gets similar work", "kind": "concept", "targets": [{"path": "lua/m2v/index.lua", "start": 128, "end": 151}]}
+{"q": "skip re-embedding files that did not change since the last run", "kind": "concept", "targets": [{"path": "lua/m2v/index.lua", "start": 193, "end": 274}]}
+{"q": "hide results from test directories unless asked for", "kind": "concept", "targets": [{"path": "lua/m2v/picker.lua", "start": 25, "end": 35}, {"path": "lua/m2v/picker.lua", "start": 39, "end": 46}, {"path": "lua/m2v/picker.lua", "start": 72, "end": 93}]}
+{"q": "find the most probable segmentation of a word into subword pieces", "kind": "concept", "targets": [{"path": "lua/m2v/tokenizer.lua", "start": 277, "end": 323}]}
+{"q": "remember recent query answers and evict the oldest", "kind": "concept", "targets": [{"path": "lua/m2v/init.lua", "start": 174, "end": 203}]}
+{"q": "how fast is it compared with other tools", "kind": "concept", "targets": [{"path": "README.md", "start": 158, "end": 245}]}
+{"q": "reindex the project shortly after a buffer is saved", "kind": "concept", "targets": [{"path": "lua/m2v/init.lua", "start": 612, "end": 629}]}
+{"q": "rg submatches weighted by document frequency", "kind": "mixed", "targets": [{"path": "lua/m2v/init.lua", "start": 373, "end": 421}]}
+{"q": "parse path: and -lex tokens out of the picker query", "kind": "mixed", "targets": [{"path": "lua/m2v/picker.lua", "start": 122, "end": 137}]}
+{"q": "markdown heading path attached to each chunk", "kind": "mixed", "targets": [{"path": "lua/m2v/chunk.lua", "start": 13, "end": 28}, {"path": "lua/m2v/chunk.lua", "start": 48, "end": 69}]}
+{"q": "checkhealth reports for missing executables", "kind": "mixed", "targets": [{"path": "lua/m2v/health.lua", "start": 3, "end": 36}]}
+{"q": "safetensors mapping and weights tensors for quantized vocabularies", "kind": "mixed", "targets": [{"path": "lua/m2v/model.lua", "start": 59, "end": 92}]}
+{"q": "precompiled charsmap normalizer", "kind": "mixed", "targets": [{"path": "lua/m2v/tokenizer.lua", "start": 125, "end": 218}]}
+{"q": "wordpiece greedy longest match", "kind": "mixed", "targets": [{"path": "lua/m2v/tokenizer.lua", "start": 64, "end": 104}]}
+{"q": "chunk_at row lookup", "kind": "ident", "targets": [{"path": "lua/m2v/init.lua", "start": 539, "end": 559}]}
+{"q": "run_workers shard prefix json", "kind": "ident", "targets": [{"path": "lua/m2v/index.lua", "start": 153, "end": 189}]}
+{"q": "M.similar skip range", "kind": "ident", "targets": [{"path": "lua/m2v/init.lua", "start": 561, "end": 609}]}
