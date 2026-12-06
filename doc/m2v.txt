@@ -120,10 +120,11 @@ defaults below and are validated. Defaults: >lua
         max_file_bytes = 256 * 1024,
         chunk = { max_lines = 60, target_lines = 30 },
         root_markers = { ".git" },
-        rrf_k = 60,
+        rrf_k = 10,
         depth = 100,
         min_similarity = 0,
-        lexical = { max_terms = 16, min_len = 3, max_count = 20 },
+        lexical = { max_terms = 16, min_len = 3, max_count = 1000,
+                    weight = 0.5, k1 = 1.2, b = 0.75 },
         rebuild_delay_ms = 2000,
         cache_size = 32,
         cache_ttl_ms = 60000,
@@ -140,6 +141,13 @@ defaults below and are validated. Defaults: >lua
 model             Hugging Face model id. See |m2v-models|.
 rrf_k             Reciprocal rank fusion constant.
 depth             Candidates taken from each ranking before fusion.
+lexical.max_terms Query words passed to `rg`, longest first.
+lexical.min_len   Shorter query words are not passed to `rg`.
+lexical.max_count Matching lines per file read from `rg`.
+lexical.weight    Weight of the `rg` ranking in the fusion, against 1 for
+                  the semantic ranking.
+lexical.k1        BM25 term frequency saturation of the `rg` ranking.
+lexical.b         BM25 chunk length normalization of the `rg` ranking.
 min_similarity    Semantic candidates below this cosine to the query are
                   dropped. On mini.nvim, "banana smoothie recipe" scores
                   0.22 while relevant hits for real queries score 0.4-0.7;

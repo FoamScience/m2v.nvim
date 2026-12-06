@@ -46,12 +46,12 @@ M.config = {
     chunk = { max_lines = 60, target_lines = 30 },
     root_markers = { ".git" },
     -- reciprocal rank fusion constant
-    rrf_k = 60,
+    rrf_k = 10,
     -- candidates taken from each ranking before fusion
     depth = 100,
     -- semantic candidates below this cosine to the query are dropped before fusion
     min_similarity = 0,
-    lexical = { max_terms = 16, min_len = 3, max_count = 20 },
+    lexical = { max_terms = 16, min_len = 3, max_count = 1000, weight = 0.5, k1 = 1.2, b = 0.75 },
     rebuild_delay_ms = 2000,
     -- searches remembered per root, dropped on writes, reindex and after cache_ttl_ms; 0 disables
     cache_size = 32,
@@ -375,7 +375,20 @@ local function lexical(root, idx, query, opts, cb)
     if opts.lexical == false or #words == 0 or vim.fn.executable("rg") == 0 then
         return cb({})
     end
-    local cmd = { "rg", "--json", "-i", "-F", "--max-count", tostring(M.config.lexical.max_count) }
+    -- one "path\0line:match" record per match
+    local cmd = {
+        "rg",
+        "--only-matching",
+        "--line-number",
+        "--with-filename",
+        "--no-heading",
+        "--null",
+        "--color=never",
+        "-i",
+        "-F",
+        "--max-count",
+        tostring(M.config.lexical.max_count),
+    }
     for _, g in ipairs(opts.paths or {}) do
         vim.list_extend(cmd, { "-g", g })
     end
@@ -387,28 +400,47 @@ local function lexical(root, idx, query, opts, cb)
         { cwd = root, text = true },
         vim.schedule_wrap(function(res)
             local hits, df = {}, {}
-            for line in vim.gsplit(res.stdout or "", "\n", { plain = true, trimempty = true }) do
-                local ok, msg = pcall(vim.json.decode, line)
-                if ok and msg.type == "match" and msg.data.path.text then
-                    local rel = msg.data.path.text:gsub("^%./", "")
-                    local key = locate(idx, rel, msg.data.line_number - 1)
-                    local hit = hits[key] or { key = key, rel = rel, row = msg.data.line_number - 1, found = {} }
-                    hit.row = math.min(hit.row, msg.data.line_number - 1)
-                    hits[key] = hit
-                    for _, sub in ipairs(msg.data.submatches) do
-                        local t = sub.match.text and sub.match.text:lower()
-                        if t and not hit.found[t] then
-                            hit.found[t] = true
-                            df[t] = (df[t] or 0) + 1
-                        end
-                    end
+            for path, lnum, text in (res.stdout or ""):gmatch("([^%z\n]+)%z(%d+):([^\n]*)") do
+                local rel, row, t = path:gsub("^%./", ""), tonumber(lnum) - 1, text:lower()
+                local key = locate(idx, rel, row)
+                local hit = hits[key] or { key = key, rel = rel, row = row, found = {} }
+                hit.row = math.min(hit.row, row)
+                hits[key] = hit
+                if not hit.found[t] then
+                    df[t] = (df[t] or 0) + 1
                 end
+                hit.found[t] = (hit.found[t] or 0) + 1
+            end
+            -- BM25 over chunks, chunk length in lines
+            -- documents: indexed chunks plus the line buckets of matched files the index lacks
+            local bm, n_docs, avg = M.config.lexical, idx and idx.n or 0, M.config.chunk.target_lines
+            for key in pairs(hits) do
+                if type(key) == "string" then
+                    n_docs = n_docs + 1
+                end
+            end
+            if idx then
+                if not idx.avg_lines then
+                    local ch, sum = idx.meta.chunks, 0
+                    for c = 0, idx.n - 1 do
+                        sum = sum + ch[c * 3 + 3] - ch[c * 3 + 2] + 1
+                    end
+                    idx.avg_lines = idx.n > 0 and sum / idx.n or avg
+                end
+                avg = idx.avg_lines
             end
             local ranked = {}
             for _, hit in pairs(hits) do
+                local len = M.config.chunk.target_lines
+                if type(hit.key) == "number" then
+                    local _, s, e = index.chunk(idx, hit.key)
+                    len = e - s + 1
+                end
+                local norm = bm.k1 * (1 - bm.b + bm.b * len / avg)
                 hit.score = 0
-                for t in pairs(hit.found) do
-                    hit.score = hit.score + 1 / math.log(1 + df[t])
+                for t, tf in pairs(hit.found) do
+                    local idf = math.log(1 + (n_docs - df[t] + 0.5) / (df[t] + 0.5))
+                    hit.score = hit.score + idf * tf * (bm.k1 + 1) / (tf + norm)
                 end
                 ranked[#ranked + 1] = hit
             end
@@ -443,13 +475,13 @@ local function search_root(root, query, n, cb, opts)
     end
     return lexical(root, idx, query, opts, function(lex)
         local fused, keys = {}, {}
-        local function add(key, rank, fill)
+        local function add(key, rank, fill, weight)
             if not fused[key] then
                 fused[key] = fill()
                 fused[key].score = 0
                 keys[#keys + 1] = key
             end
-            fused[key].score = fused[key].score + 1 / (M.config.rrf_k + rank)
+            fused[key].score = fused[key].score + (weight or 1) / (M.config.rrf_k + rank)
         end
         local function from_chunk(c)
             return function()
@@ -476,7 +508,7 @@ local function search_root(root, query, n, cb, opts)
                     start = s + 1,
                     ["end"] = s + M.config.chunk.target_lines,
                 }
-            end)
+            end, M.config.lexical.weight)
         end
         local out = vim.tbl_map(function(k)
             return fused[k]
