@@ -1,0 +1,6 @@
+[
+    { "name": "m2v.nvim", "url": "https://github.com/FoamScience/m2v.nvim", "commit": "1a70000b2754d8e2b3b57074b0c60f0be73cbd2d" },
+    { "name": "mini.nvim", "url": "https://github.com/echasnovski/mini.nvim", "commit": "f9550dd81d0514927b7ad1794fd8eb8606ca28cd" },
+    { "name": "flask", "url": "https://github.com/pallets/flask", "commit": "49943b5a94413a530761350f04e896f76e8d620e" },
+    { "name": "spdlog", "url": "https://github.com/gabime/spdlog", "commit": "a0bb8a395bc94de9ad92ab75668e958e3d431c5a" }
+]
