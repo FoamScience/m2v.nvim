@@ -12,7 +12,7 @@ Queries are matched by meaning and fused with `rg` lexical matches, so "code ind
 - Pure Lua model2vec inference: WordPiece and Unigram tokenizers, mmap'd safetensors (F16/F32)
 - Treesitter-aware chunking for code; Markdown and vim help split at headings, each chunk embedded with its heading path; line windows as fallback
 - Background, incremental indexing per project root, parallelised across worker processes
-- Hybrid ranking: cosine similarity fused with `rg` matches (reciprocal rank fusion)
+- Hybrid ranking: cosine similarity fused with BM25-scored `rg` matches (reciprocal rank fusion)
 - "Find similar": chunks that resemble the selection or the code under the cursor
 - ~30 ms queries on a 10k-chunk index
 - [snacks.nvim](https://github.com/folke/snacks.nvim) pickers or the quickfix list, `:M2v` command, plain Lua API, `:checkhealth m2v`, `:help m2v`
@@ -77,10 +77,11 @@ vim.g.m2v = {
     max_file_bytes = 256 * 1024,
     chunk = { max_lines = 60, target_lines = 30 },
     root_markers = { ".git" },
-    rrf_k = 60, -- reciprocal rank fusion constant
+    rrf_k = 10, -- reciprocal rank fusion constant
     depth = 100, -- candidates taken from each ranking before fusion
     min_similarity = 0, -- semantic candidates below this cosine to the query are dropped
-    lexical = { max_terms = 16, min_len = 3, max_count = 20 },
+    -- rg terms per query, matches per file, weight of the rg ranking in the fusion, BM25 k1 and b
+    lexical = { max_terms = 16, min_len = 3, max_count = 1000, weight = 0.5, k1 = 1.2, b = 0.75 },
     rebuild_delay_ms = 2000,
     cache_size = 32, -- searches remembered per root, dropped on writes, reindex and after cache_ttl_ms; 0 disables
     cache_ttl_ms = 60000,
@@ -242,6 +243,19 @@ Embeddings vs `model2vec.StaticModel.encode` 0.10.0, cosine between normalized v
 | potion-multilingual-128M | 19 multilingual + 400 mini.nvim lines | 1.000000 | 1.000000 |
 
 </details>
+
+### Relevance
+
+`nvim -l eval/run.lua` clones four pinned corpora (m2v.nvim, mini.nvim, flask, spdlog), indexes them and runs 115 labelled queries from `eval/queries/`: natural-language ("concept"), natural language with one identifier ("mixed") and identifier lists ("ident"). A hit is relevant when it overlaps a labelled line range. `--set '{"rrf_k":30}'` tries other options, `--only flask` limits the corpora. Measured 2026-12-07 through Slurm with 6 cores, on a loaded machine:
+
+| ranking | MRR@10 | Hit@1 | Recall@10 | p50 | p95 |
+|---|---|---|---|---|---|
+| fused, defaults | 0.438 | 0.270 | 0.757 | 17 ms | 69 ms |
+| fused, before BM25 (`rrf_k` 60, `max_count` 20) | 0.283 | 0.191 | 0.457 | 16 ms | 53 ms |
+| semantic only (`-lex`) | 0.436 | 0.304 | 0.713 | 0.8 ms | 3.5 ms |
+| lexical only | 0.357 | 0.261 | 0.574 | 18 ms | 68 ms |
+
+Semantic ranking wins natural-language queries, the `rg` half wins identifier queries; fusion keeps most of both and has the best recall.
 
 ## License
 
