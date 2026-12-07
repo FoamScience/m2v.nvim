@@ -15,6 +15,7 @@ Queries are matched by meaning and fused with `rg` lexical matches, so "code ind
 - Hybrid ranking: cosine similarity fused with BM25-scored `rg` matches (reciprocal rank fusion)
 - "Find similar": chunks that resemble the selection or the code under the cursor
 - Near-duplicate report: clusters of copy-pasted chunks across the project
+- Topic map: the project clustered by meaning, each topic labelled by its most distinctive words
 - ~30 ms queries on a 10k-chunk index
 - [snacks.nvim](https://github.com/folke/snacks.nvim) pickers or the quickfix list, `:M2v` command, plain Lua API, `:checkhealth m2v`, `:help m2v`
 
@@ -48,6 +49,7 @@ No `setup()` call is needed. Options go in `vim.g.m2v` or `require("m2v").setup(
 | `:M2v live` | live picker |
 | `:[range]M2v similar` | chunks similar to the range, or to the chunk under the cursor |
 | `:M2v dupes [tests]` | clusters of near-duplicate chunks; test files only with `tests` |
+| `:M2v topics [tests]` | topic map of the project; test files only with `tests` |
 | `:M2v build` | index the current project now |
 
 Only directories with a root marker (`.git` by default) are indexed. Indexes live in `stdpath("cache")/m2v/index/`, are built in the background on first search and refreshed after writes. The live picker starts searching once the query has 3 words (`picker.min_live_words`).
@@ -82,6 +84,20 @@ The comparison is exact. A Cauchy-Schwarz bound on the dimensions past the first
 
 Clusters are single-linkage: a chain of pairs can join chunks that are not all alike. Lower thresholds grow such chains, mostly in generated files and boilerplate.
 
+## Topic map
+
+`require("m2v.picker").topics()` (`:M2v topics`, `<Plug>(m2v-topics)`) clusters the indexed chunks with spherical k-means (`topics.k` topics, 0 picks sqrt(chunks / 2)) and labels each topic with the four words whose share in the topic most exceeds their share in the project. The picker lists every chunk under its topic, largest topics first and most central chunks first; typing a label word filters to that topic. Tests are left out as for `dupes`, and it runs in the same kind of background process. The seed is fixed, so a project gets the same map until its index changes.
+
+Largest topics, tests left out (time includes the worker start):
+
+| corpus | topics | time | labels |
+|---|---|---|---|
+| flask | 19 | 0.73 s | `blueprint blueprints url registered`, `exception error errors handler`, `rule view url route` |
+| spdlog | 24 | 0.98 s | `sinks sink mutex spdlog`, `padding padder flag dest`, `filename file files truncate` |
+| mini.nvim | 43 | 2.3 s | `pick picker pickers items`, `buf buffer diff hunks`, `map keymap lhs mappings` |
+
+Label words skip English function words and common language keywords (`lua/m2v/stopwords.lua`). Licence headers, link lists and changelogs still form topics of their own.
+
 ## Configuration
 
 Defaults, validated on load:
@@ -99,6 +115,7 @@ vim.g.m2v = {
     -- rg terms per query, matches per file, weight of the rg ranking in the fusion, BM25 k1 and b
     lexical = { max_terms = 16, min_len = 3, max_count = 1000, weight = 0.5, k1 = 1.2, b = 0.75 },
     dupes = { threshold = 0.95, min_lines = 5 }, -- near-duplicate report: pair cosine, shortest chunk
+    topics = { k = 0 }, -- topic map size; 0 = sqrt(chunks / 2)
     rebuild_delay_ms = 2000,
     cache_size = 32, -- searches remembered per root, dropped on writes, reindex and after cache_ttl_ms; 0 disables
     cache_ttl_ms = 60000,
@@ -133,6 +150,8 @@ m2v.search(root, "parse json responses", 10, function(hits) end, { paths = { "lu
 m2v.similar(root, text, 10, function(hits) end, { skip = { path = path, start = 10, ["end"] = 40 } })
 -- near-duplicate clusters { chunks = { { path, start, end } ... }, max }, best first; nil while indexing
 m2v.dupes(root, function(clusters) end, { exclude = { "^tests/" } })
+-- topics { label, chunks = { { path, start, end, similarity, first line } ... } }, largest first; nil while indexing
+m2v.topics(root, function(topics) end, { exclude = { "^tests/" } })
 -- 1-based range of the indexed chunk holding a row
 local s, e = m2v.chunk_at(root, path, row)
 -- several roots: hits merged by fused score, each hit carries its root

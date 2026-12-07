@@ -68,6 +68,15 @@ out unless tests are asked for. Runs in a background process over the
 existing index. Clusters are single-linkage: a chain of pairs can join
 chunks that are not all alike.
 
+Topic map ~
+                                                              *m2v-topics*
+Clusters the indexed chunks by meaning (spherical k-means, `topics.k`
+topics) and labels each topic with the words whose share in it most exceeds
+their share in the project. The picker lists every chunk under its topic,
+largest topics first, most central chunks first; typing a label word filters
+to that topic. Tests are left out unless asked for. Runs in a background
+process with a fixed seed.
+
 Pickers show each semantic hit's cosine to the query next to the file name.
 Cosines are not calibrated across queries or corpora; see
 `min_similarity` in |m2v-configuration|.
@@ -90,6 +99,9 @@ Cosines are not calibrated across queries or corpora; see
                         project; test files only with `tests`. See
                         |m2v-dupes|.
 
+:M2v topics [tests]     Topic map of the current project; test files only
+                        with `tests`. See |m2v-topics|.
+
 :M2v build              Build or refresh the index of the current buffer's
                         project now.
 
@@ -107,6 +119,9 @@ Cosines are not calibrated across queries or corpora; see
 
                                                            *<Plug>(m2v-dupes)*
 <Plug>(m2v-dupes)       Normal mode: near-duplicate clusters, tests left out.
+
+                                                          *<Plug>(m2v-topics)*
+<Plug>(m2v-topics)      Normal mode: topic map, tests left out.
 
 No mappings are set by default.
 
@@ -142,6 +157,7 @@ defaults below and are validated. Defaults: >lua
         lexical = { max_terms = 16, min_len = 3, max_count = 1000,
                     weight = 0.5, k1 = 1.2, b = 0.75 },
         dupes = { threshold = 0.95, min_lines = 5 },
+        topics = { k = 0 },
         rebuild_delay_ms = 2000,
         cache_size = 32,
         cache_ttl_ms = 60000,
@@ -167,6 +183,8 @@ lexical.k1        BM25 term frequency saturation of the `rg` ranking.
 lexical.b         BM25 chunk length normalization of the `rg` ranking.
 dupes.threshold   Cosine at which two chunks count as near-duplicates.
 dupes.min_lines   Shorter chunks are left out of the near-duplicate report.
+topics.k          Number of topics in the topic map. 0 picks
+                  sqrt(chunks / 2).
 min_similarity    Semantic candidates below this cosine to the query are
                   dropped. On mini.nvim, "banana smoothie recipe" scores
                   0.22 while relevant hits for real queries score 0.4-0.7;
@@ -226,6 +244,16 @@ require("m2v").dupes({root}, {cb}, {opts})
     {opts.exclude}: Lua patterns of root-relative paths to leave out.
     Returns a |vim.SystemObj|.
 
+                                                                *m2v.topics()*
+require("m2v").topics({root}, {cb}, {opts})
+    Topic map of the index of {root}, found by a background process. {cb}
+    receives a list, largest topic first: >lua
+        { label, chunks = { { path, start, ["end"], similarity, line }, ... } }
+<   with chunks most central first, `similarity` the cosine to the topic
+    centroid and `line` the chunk's first line, trimmed; nil while {root}
+    has no index yet. Files gone since indexing count as empty. {opts} as for
+    |m2v.dupes()|.
+
                                                               *m2v.chunk_at()*
 require("m2v").chunk_at({root}, {path}, {row})
     1-based range of the indexed chunk holding {row}, or nil.
@@ -247,7 +275,9 @@ require("m2v.picker").similar({opts})
 
 require("m2v.picker").dupes({opts})
     Near-duplicate clusters of the current project, see |m2v-dupes|.
-    {opts.tests}: true keeps test files.
+require("m2v.picker").topics({opts})
+    Topic map of the current project, see |m2v-topics|.
+    {opts.tests}: true keeps test files, for both.
 
 ==============================================================================
 9. MODELS                                                         *m2v-models*

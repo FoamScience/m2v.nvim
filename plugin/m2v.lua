@@ -7,6 +7,13 @@ local function picker()
     return require("m2v.picker")
 end
 
+local function report(name, cmd)
+    if cmd.args ~= "" and cmd.args ~= "tests" then
+        return vim.notify(("m2v: :M2v %s takes no argument or `tests`"):format(name), vim.log.levels.ERROR)
+    end
+    picker()[name]({ tests = cmd.args == "tests" })
+end
+
 local subcommands = {
     search = function(cmd)
         if cmd.args == "" then
@@ -22,10 +29,10 @@ local subcommands = {
         picker().similar(cmd.range > 0 and { range = { cmd.line1, cmd.line2 } } or nil)
     end,
     dupes = function(cmd)
-        if cmd.args ~= "" and cmd.args ~= "tests" then
-            return vim.notify("m2v: :M2v dupes takes no argument or `tests`", vim.log.levels.ERROR)
-        end
-        picker().dupes({ tests = cmd.args == "tests" })
+        report("dupes", cmd)
+    end,
+    topics = function(cmd)
+        report("topics", cmd)
     end,
     build = function()
         local m2v = require("m2v")
@@ -72,3 +79,6 @@ end, { desc = "Similar code" })
 vim.keymap.set("n", "<Plug>(m2v-dupes)", function()
     picker().dupes()
 end, { desc = "Near-duplicate code" })
+vim.keymap.set("n", "<Plug>(m2v-topics)", function()
+    picker().topics()
+end, { desc = "Topic map" })

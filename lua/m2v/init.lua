@@ -14,6 +14,7 @@ local M = {}
 ---@field min_similarity number
 ---@field lexical { max_terms: integer, min_len: integer, max_count: integer, weight: number, k1: number, b: number }
 ---@field dupes { threshold: number, min_lines: integer }
+---@field topics { k: integer }
 ---@field rebuild_delay_ms integer
 ---@field cache_size integer
 ---@field cache_ttl_ms integer
@@ -55,6 +56,8 @@ M.config = {
     lexical = { max_terms = 16, min_len = 3, max_count = 1000, weight = 0.5, k1 = 1.2, b = 0.75 },
     -- near-duplicate report: chunk pairs at or above threshold cosine, chunks under min_lines skipped
     dupes = { threshold = 0.95, min_lines = 5 },
+    -- topic map: number of topics; 0 picks sqrt(chunks / 2)
+    topics = { k = 0 },
     rebuild_delay_ms = 2000,
     -- searches remembered per root, dropped on writes, reindex and after cache_ttl_ms; 0 disables
     cache_size = 32,
@@ -643,17 +646,12 @@ function M.similar(root, text, n, cb, opts)
     end)
 end
 
----@class m2v.DupesOpts
+---@class m2v.ReportOpts
 ---@field exclude? string[] Lua patterns of root-relative paths to leave out
 
--- Clusters of near-duplicate chunks in root's index, found by a background process.
--- cb gets { chunks = { { path, start, end } ... }, max } with absolute paths, 1-based inclusive
--- lines and max the best pair cosine, best first; nil while root has no index yet.
----@param root string
----@param cb fun(clusters: { chunks: [string, integer, integer][], max: number }[]?)
----@param opts? m2v.DupesOpts
----@return vim.SystemObj?
-function M.dupes(root, cb, opts)
+-- runs an indexer.lua report mode over root's index in the background; cb gets its decoded output,
+-- or nil while root has no index yet
+local function report(mode, root, settings, cb, opts)
     local state = state_of(root)
     if not state.checked then
         state.checked = true
@@ -664,27 +662,52 @@ function M.dupes(root, cb, opts)
             cb(nil)
         end)
     end
-    local args = vim.json.encode({
-        threshold = M.config.dupes.threshold,
-        min_lines = M.config.dupes.min_lines,
-        exclude = opts and opts.exclude or {},
-    })
+    local args = vim.json.encode(vim.tbl_extend("force", settings, { exclude = opts and opts.exclude or {} }))
     return vim.system(
-        { vim.v.progpath, "-l", script, "--dupes", state.dir, args },
+        { vim.v.progpath, "-l", script, "--" .. mode, root, state.dir, args },
         {},
         vim.schedule_wrap(function(res)
             if res.code ~= 0 then
-                return vim.notify("m2v: duplicate search failed\n" .. (res.stderr or ""), vim.log.levels.ERROR)
+                return vim.notify(("m2v: %s failed\n%s"):format(mode, res.stderr or ""), vim.log.levels.ERROR)
             end
-            local clusters = vim.json.decode(res.stdout)
-            for _, c in ipairs(clusters) do
-                for _, chunk in ipairs(c.chunks) do
+            local out = vim.json.decode(res.stdout)
+            for _, group in ipairs(out) do
+                for _, chunk in ipairs(group.chunks) do
                     chunk[1] = vim.fs.joinpath(root, chunk[1])
                 end
             end
-            cb(clusters)
+            cb(out)
         end)
     )
+end
+
+-- Clusters of near-duplicate chunks in root's index, found by a background process.
+-- cb gets { chunks = { { path, start, end } ... }, max } with absolute paths, 1-based inclusive
+-- lines and max the best pair cosine, best first; nil while root has no index yet.
+---@param root string
+---@param cb fun(clusters: { chunks: [string, integer, integer][], max: number }[]?)
+---@param opts? m2v.ReportOpts
+---@return vim.SystemObj?
+function M.dupes(root, cb, opts)
+    return report(
+        "dupes",
+        root,
+        { threshold = M.config.dupes.threshold, min_lines = M.config.dupes.min_lines },
+        cb,
+        opts
+    )
+end
+
+-- Topics of root's index: chunks clustered by meaning, each labelled by its most distinctive
+-- words, found by a background process. cb gets { label, chunks = { { path, start, end,
+-- similarity, first line } ... } } largest first, chunks most central first; nil while root has
+-- no index yet.
+---@param root string
+---@param cb fun(topics: { label: string, chunks: [string, integer, integer, number, string][] }[]?)
+---@param opts? m2v.ReportOpts
+---@return vim.SystemObj?
+function M.topics(root, cb, opts)
+    return report("topics", root, { k = M.config.topics.k }, cb, opts)
 end
 
 local timers = {}
@@ -719,6 +742,7 @@ local function validate(opts)
         min_similarity = "number",
         lexical = "table",
         dupes = "table",
+        topics = "table",
         rebuild_delay_ms = "number",
         cache_size = "number",
         cache_ttl_ms = "number",
@@ -727,7 +751,7 @@ local function validate(opts)
     }) do
         vim.validate("m2v." .. key, opts[key], kind, true)
     end
-    for _, section in ipairs({ "chunk", "lexical", "dupes" }) do
+    for _, section in ipairs({ "chunk", "lexical", "dupes", "topics" }) do
         for key, value in pairs(opts[section] or {}) do
             vim.validate(("m2v.%s.%s"):format(section, key), value, "number")
         end
