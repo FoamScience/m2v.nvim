@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/FoamScience/m2v.nvim/compare/m2v.nvim-v0.1.0...m2v.nvim-v0.2.0) (2026-12-07)
+
+
+### Features
+
+* score rg matches with BM25 and retune fusion defaults ([5896229](https://github.com/FoamScience/m2v.nvim/commit/5896229d532d6630d121b70d36dfd4170327e083))
+
 ## 0.1.0 (2026-11-08)
 
 
