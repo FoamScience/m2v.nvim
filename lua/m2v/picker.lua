@@ -8,6 +8,9 @@ local M = {}
 ---@field min_live_words integer
 ---@field test_patterns string[] Lua patterns
 
+---@class m2v.DupesPickerOpts
+---@field tests? boolean keep test files, left out by default
+
 ---@class m2v.PickerOpts
 ---@field roots? string[] replaces config.roots
 ---@field paths? string[]
@@ -238,6 +241,38 @@ function M.similar(opts)
         end
         show(("m2v: similar to %s:%d-%d"):format(name, s, e), to_items(hits, true, cwd))
     end, { skip = { path = path, start = s, ["end"] = e }, paths = opts and opts.paths })
+end
+
+-- near-duplicate chunks of the current project, one entry per chunk, clusters best first
+---@param opts? m2v.DupesPickerOpts
+function M.dupes(opts)
+    local m2v, cwd = require("m2v"), vim.fn.getcwd()
+    local r = roots(cwd, { roots = {} })
+    if not r then
+        return
+    end
+    m2v.dupes(r[1], function(clusters)
+        if not clusters then
+            return vim.notify("m2v: the index is still building", vim.log.levels.INFO)
+        end
+        if #clusters == 0 then
+            return vim.notify(
+                ("m2v: no near-duplicates at cosine %.2f or above"):format(m2v.config.dupes.threshold),
+                vim.log.levels.INFO
+            )
+        end
+        local items = {}
+        for i, c in ipairs(clusters) do
+            local hits = vim.tbl_map(function(chunk)
+                return { path = chunk[1], start = chunk[2], ["end"] = chunk[3] }
+            end, c.chunks)
+            for _, item in ipairs(to_items(hits, true, cwd)) do
+                item.comment = (" #%d %.3f"):format(i, c.max)
+                items[#items + 1] = item
+            end
+        end
+        show(("m2v: %d near-duplicate clusters"):format(#clusters), items)
+    end, { exclude = not (opts and opts.tests) and M.config.test_patterns or nil })
 end
 
 return M

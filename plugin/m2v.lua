@@ -21,6 +21,12 @@ local subcommands = {
     similar = function(cmd)
         picker().similar(cmd.range > 0 and { range = { cmd.line1, cmd.line2 } } or nil)
     end,
+    dupes = function(cmd)
+        if cmd.args ~= "" and cmd.args ~= "tests" then
+            return vim.notify("m2v: :M2v dupes takes no argument or `tests`", vim.log.levels.ERROR)
+        end
+        picker().dupes({ tests = cmd.args == "tests" })
+    end,
     build = function()
         local m2v = require("m2v")
         local root = m2v.root(vim.api.nvim_get_current_buf())
@@ -63,3 +69,6 @@ end, { desc = "Semantic search (live)" })
 vim.keymap.set({ "n", "x" }, "<Plug>(m2v-similar)", function()
     picker().similar()
 end, { desc = "Similar code" })
+vim.keymap.set("n", "<Plug>(m2v-dupes)", function()
+    picker().dupes()
+end, { desc = "Near-duplicate code" })

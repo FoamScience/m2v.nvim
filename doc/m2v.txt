@@ -59,6 +59,15 @@ cursor, and lists the closest chunks by cosine (semantic ranking only, no
 `rg`). The source chunk itself is left out. It surfaces copy-pasted and
 parallel code across modules.
 
+Near-duplicates ~
+                                                               *m2v-dupes*
+Compares every pair of indexed chunks and lists clusters whose chunks reach
+`dupes.threshold` cosine with each other, best pair first. Chunks shorter
+than `dupes.min_lines` and files matching `picker.test_patterns` are left
+out unless tests are asked for. Runs in a background process over the
+existing index. Clusters are single-linkage: a chain of pairs can join
+chunks that are not all alike.
+
 Pickers show each semantic hit's cosine to the query next to the file name.
 Cosines are not calibrated across queries or corpora; see
 `min_similarity` in |m2v-configuration|.
@@ -77,6 +86,10 @@ Cosines are not calibrated across queries or corpora; see
 :[range]M2v similar     Chunks similar to [range], or to the chunk under the
                         cursor without a range. See |m2v-similar|.
 
+:M2v dupes [tests]      Clusters of near-duplicate chunks in the current
+                        project; test files only with `tests`. See
+                        |m2v-dupes|.
+
 :M2v build              Build or refresh the index of the current buffer's
                         project now.
 
@@ -91,6 +104,9 @@ Cosines are not calibrated across queries or corpora; see
 
                                                          *<Plug>(m2v-similar)*
 <Plug>(m2v-similar)     Normal and visual mode: find similar code.
+
+                                                           *<Plug>(m2v-dupes)*
+<Plug>(m2v-dupes)       Normal mode: near-duplicate clusters, tests left out.
 
 No mappings are set by default.
 
@@ -125,6 +141,7 @@ defaults below and are validated. Defaults: >lua
         min_similarity = 0,
         lexical = { max_terms = 16, min_len = 3, max_count = 1000,
                     weight = 0.5, k1 = 1.2, b = 0.75 },
+        dupes = { threshold = 0.95, min_lines = 5 },
         rebuild_delay_ms = 2000,
         cache_size = 32,
         cache_ttl_ms = 60000,
@@ -148,6 +165,8 @@ lexical.weight    Weight of the `rg` ranking in the fusion, against 1 for
                   the semantic ranking.
 lexical.k1        BM25 term frequency saturation of the `rg` ranking.
 lexical.b         BM25 chunk length normalization of the `rg` ranking.
+dupes.threshold   Cosine at which two chunks count as near-duplicates.
+dupes.min_lines   Shorter chunks are left out of the near-duplicate report.
 min_similarity    Semantic candidates below this cosine to the query are
                   dropped. On mini.nvim, "banana smoothie recipe" scores
                   0.22 while relevant hits for real queries score 0.4-0.7;
@@ -197,6 +216,16 @@ require("m2v").similar({root}, {text}, {n}, {cb}, {opts})
     for |m2v.search()|; {opts.skip} = `{ path, start, ["end"] }` drops hits
     overlapping that range.
 
+                                                                 *m2v.dupes()*
+require("m2v").dupes({root}, {cb}, {opts})
+    Clusters of near-duplicate chunks in the index of {root}, found by a
+    background process. {cb} receives a list, best first: >lua
+        { chunks = { { path, start, ["end"] }, ... }, max }
+<   with absolute paths, 1-based inclusive lines and `max` the best pair
+    cosine in the cluster; nil while {root} has no index yet.
+    {opts.exclude}: Lua patterns of root-relative paths to leave out.
+    Returns a |vim.SystemObj|.
+
                                                               *m2v.chunk_at()*
 require("m2v").chunk_at({root}, {path}, {row})
     1-based range of the indexed chunk holding {row}, or nil.
@@ -215,6 +244,10 @@ require("m2v.picker").similar({opts})
       paths     extra globs, as for |m2v.search()|
       lexical   false skips `rg`
       range     `{ first, last }` lines, |m2v.picker| similar() only
+
+require("m2v.picker").dupes({opts})
+    Near-duplicate clusters of the current project, see |m2v-dupes|.
+    {opts.tests}: true keeps test files.
 
 ==============================================================================
 9. MODELS                                                         *m2v-models*

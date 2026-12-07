@@ -14,6 +14,7 @@ Queries are matched by meaning and fused with `rg` lexical matches, so "code ind
 - Background, incremental indexing per project root, parallelised across worker processes
 - Hybrid ranking: cosine similarity fused with BM25-scored `rg` matches (reciprocal rank fusion)
 - "Find similar": chunks that resemble the selection or the code under the cursor
+- Near-duplicate report: clusters of copy-pasted chunks across the project
 - ~30 ms queries on a 10k-chunk index
 - [snacks.nvim](https://github.com/folke/snacks.nvim) pickers or the quickfix list, `:M2v` command, plain Lua API, `:checkhealth m2v`, `:help m2v`
 
@@ -46,6 +47,7 @@ No `setup()` call is needed. Options go in `vim.g.m2v` or `require("m2v").setup(
 | `:M2v search [query]` | search the current project, prompts without a query |
 | `:M2v live` | live picker |
 | `:[range]M2v similar` | chunks similar to the range, or to the chunk under the cursor |
+| `:M2v dupes [tests]` | clusters of near-duplicate chunks; test files only with `tests` |
 | `:M2v build` | index the current project now |
 
 Only directories with a root marker (`.git` by default) are indexed. Indexes live in `stdpath("cache")/m2v/index/`, are built in the background on first search and refreshed after writes. The live picker starts searching once the query has 3 words (`picker.min_live_words`).
@@ -66,6 +68,20 @@ Globs follow `rg -g` / gitignore rules: `*.lua` matches the file name at any dep
 
 It surfaces copy-pasted and parallel code across modules. Measured on mini.nvim (342 sampled chunks from `lua/mini/*.lua`): 64.7% of the top 5 hits belong to the same module (its source, doc, readme or tests) against 1.9% by chance, 21.9% in another file of that module. On snacks.nvim (188 samples): 58.9% against 16.6%. Examples from mini.nvim: `H.span_distance` in `ai.lua` finds its copy in `surround.lua` at 0.996; `H.is_region_array` finds `H.is_region_pair_array` (0.79) and two `H.is_array_of` copies (0.73, 0.71).
 
+## Near-duplicates
+
+`require("m2v.picker").dupes()` (`:M2v dupes`, `<Plug>(m2v-dupes)`) compares every pair of indexed chunks and lists the clusters whose chunks reach `dupes.threshold` cosine with each other, best pair first. Chunks shorter than `dupes.min_lines` and files matching `picker.test_patterns` are left out; `dupes({ tests = true })` or `:M2v dupes tests` keeps the tests. It runs in a background `nvim -l` process and only reads the existing index.
+
+The comparison is exact. A Cauchy-Schwarz bound on the dimensions past the first 32 skips most pairs early, since model2vec vectors are PCA-ordered. On mini.nvim (10736 chunks), all pairs at 0.90 take 2.5 s against 12.1 s without the bound, with identical clusters; without tests (fewer chunks) 0.27 s. Top clusters at the 0.95 default:
+
+| corpus | clusters | top pairs |
+|---|---|---|
+| mini.nvim | 238 | `colors.lua` / `hues.lua` (1.000), `ai.lua` / `surround.lua` (0.999, several) |
+| flask | 18 | `app.py` / `sansio/app.py` (0.999), `app.py` / `blueprints.py` (0.996) |
+| spdlog | 31 | `daily_file_sink.h` / `hourly_file_sink.h` (0.993) |
+
+Clusters are single-linkage: a chain of pairs can join chunks that are not all alike. Lower thresholds grow such chains, mostly in generated files and boilerplate.
+
 ## Configuration
 
 Defaults, validated on load:
@@ -82,6 +98,7 @@ vim.g.m2v = {
     min_similarity = 0, -- semantic candidates below this cosine to the query are dropped
     -- rg terms per query, matches per file, weight of the rg ranking in the fusion, BM25 k1 and b
     lexical = { max_terms = 16, min_len = 3, max_count = 1000, weight = 0.5, k1 = 1.2, b = 0.75 },
+    dupes = { threshold = 0.95, min_lines = 5 }, -- near-duplicate report: pair cosine, shortest chunk
     rebuild_delay_ms = 2000,
     cache_size = 32, -- searches remembered per root, dropped on writes, reindex and after cache_ttl_ms; 0 disables
     cache_ttl_ms = 60000,
@@ -114,6 +131,8 @@ local job = m2v.search(root, "parse json responses", 10, function(hits) end)
 m2v.search(root, "parse json responses", 10, function(hits) end, { paths = { "lua/**", "!tests/**" }, lexical = false })
 -- chunks resembling a piece of text; skip drops hits overlapping its own range
 m2v.similar(root, text, 10, function(hits) end, { skip = { path = path, start = 10, ["end"] = 40 } })
+-- near-duplicate clusters { chunks = { { path, start, end } ... }, max }, best first; nil while indexing
+m2v.dupes(root, function(clusters) end, { exclude = { "^tests/" } })
 -- 1-based range of the indexed chunk holding a row
 local s, e = m2v.chunk_at(root, path, row)
 -- several roots: hits merged by fused score, each hit carries its root
