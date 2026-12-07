@@ -8,7 +8,7 @@ local M = {}
 ---@field min_live_words integer
 ---@field test_patterns string[] Lua patterns
 
----@class m2v.DupesPickerOpts
+---@class m2v.ReportPickerOpts
 ---@field tests? boolean keep test files, left out by default
 
 ---@class m2v.PickerOpts
@@ -81,7 +81,7 @@ local function to_items(hits, keep_tests, cwd)
     for _, hit in ipairs(hits) do
         local rel = vim.fs.relpath(cwd, hit.path) or vim.fn.fnamemodify(hit.path, ":~")
         if keep_tests or not is_test(rel) then
-            local line = vim.trim(vim.fn.readfile(hit.path, "", hit.start)[hit.start] or "")
+            local line = hit.line or vim.trim(vim.fn.readfile(hit.path, "", hit.start)[hit.start] or "")
             table.insert(items, {
                 file = hit.path,
                 pos = { hit.start, 0 },
@@ -243,15 +243,24 @@ function M.similar(opts)
     end, { skip = { path = path, start = s, ["end"] = e }, paths = opts and opts.paths })
 end
 
+local function report_root(cwd)
+    local r = roots(cwd, { roots = {} })
+    return r and r[1]
+end
+
+local function report_opts(opts)
+    return { exclude = not (opts and opts.tests) and M.config.test_patterns or nil }
+end
+
 -- near-duplicate chunks of the current project, one entry per chunk, clusters best first
----@param opts? m2v.DupesPickerOpts
+---@param opts? m2v.ReportPickerOpts
 function M.dupes(opts)
     local m2v, cwd = require("m2v"), vim.fn.getcwd()
-    local r = roots(cwd, { roots = {} })
-    if not r then
+    local root = report_root(cwd)
+    if not root then
         return
     end
-    m2v.dupes(r[1], function(clusters)
+    m2v.dupes(root, function(clusters)
         if not clusters then
             return vim.notify("m2v: the index is still building", vim.log.levels.INFO)
         end
@@ -272,7 +281,38 @@ function M.dupes(opts)
             end
         end
         show(("m2v: %d near-duplicate clusters"):format(#clusters), items)
-    end, { exclude = not (opts and opts.tests) and M.config.test_patterns or nil })
+    end, report_opts(opts))
+end
+
+-- topic map of the current project: one entry per chunk, topics largest first, each chunk tagged
+-- with its topic label so the picker filters by topic
+---@param opts? m2v.ReportPickerOpts
+function M.topics(opts)
+    local cwd = vim.fn.getcwd()
+    local root = report_root(cwd)
+    if not root then
+        return
+    end
+    require("m2v").topics(root, function(topics)
+        if not topics then
+            return vim.notify("m2v: the index is still building", vim.log.levels.INFO)
+        end
+        if #topics == 0 then
+            return vim.notify("m2v: no indexed chunks to map", vim.log.levels.INFO)
+        end
+        local items = {}
+        for _, t in ipairs(topics) do
+            local hits = vim.tbl_map(function(chunk)
+                return { path = chunk[1], start = chunk[2], ["end"] = chunk[3], line = chunk[5] }
+            end, t.chunks)
+            for _, item in ipairs(to_items(hits, true, cwd)) do
+                item.comment = (" [%s]"):format(t.label)
+                item.text = t.label .. " " .. item.text
+                items[#items + 1] = item
+            end
+        end
+        show(("m2v: %d topics"):format(#topics), items)
+    end, report_opts(opts))
 end
 
 return M
