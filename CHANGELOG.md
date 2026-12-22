@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/FoamScience/m2v.nvim/compare/m2v.nvim-v0.1.0...m2v.nvim-v0.2.0) (2026-12-22)
+
+
+### Features
+
+* add topic map with :M2v topics ([3438c58](https://github.com/FoamScience/m2v.nvim/commit/3438c581b74d71dd6d73cdb1c9a99187e5232abe))
+* report near-duplicate chunks with :M2v dupes ([a5b1bd1](https://github.com/FoamScience/m2v.nvim/commit/a5b1bd1d27670602a70bb0d77d44fa015dec7860))
+* score rg matches with BM25 and retune fusion defaults ([5896229](https://github.com/FoamScience/m2v.nvim/commit/5896229d532d6630d121b70d36dfd4170327e083))
+
 ## 0.1.0 (2026-11-08)
 
 
